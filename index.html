@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OCULUS DEXTER</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&family=Syne+Mono&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080810;--panel:#0d0d1a;--border:#181830;
+  --k:#e8ff00;--b:#00ffcc;--s:#ff3c6e;--m:#bf8aff;
+  --b2:#ff9500;/* secondary voice accent — warm amber */
+  --dim:#252540;--text:#b0b0d0;
+  --vt:'VT323',monospace;--mn:'Syne Mono',monospace;
+}
+html,body{background:var(--bg);width:100%;height:100%;overflow:hidden;touch-action:none;font-family:var(--mn);color:var(--text);-webkit-tap-highlight-color:transparent;user-select:none}
+
+/* INIT */
+#init{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg)}
+.ib{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(232,255,0,.018) 39px,rgba(232,255,0,.018) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(0,255,204,.012) 39px,rgba(0,255,204,.012) 40px)}
+.isl{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,transparent 1px,transparent 3px);pointer-events:none}
+.it{position:relative;z-index:2;font-family:var(--vt);font-size:clamp(60px,16vw,110px);letter-spacing:4px;line-height:.85;text-align:center;color:var(--k);text-shadow:0 0 50px rgba(232,255,0,.5),0 0 100px rgba(232,255,0,.15),5px 5px 0 rgba(255,60,110,.4)}
+.isub{position:relative;z-index:2;font-size:9px;letter-spacing:7px;color:var(--dim);margin-top:12px;margin-bottom:36px;text-transform:uppercase}
+#iBtn{position:relative;z-index:2;background:transparent;border:1px solid var(--k);color:var(--k);font-family:var(--vt);font-size:28px;letter-spacing:8px;text-transform:uppercase;cursor:pointer;padding:13px 48px;text-shadow:0 0 20px rgba(232,255,0,.5);box-shadow:0 0 24px rgba(232,255,0,.08),inset 0 0 24px rgba(232,255,0,.03)}
+#iBtn:active{transform:translate(1px,1px);background:rgba(232,255,0,.07)}
+
+/* MAIN */
+#main{position:fixed;inset:0;display:none;flex-direction:column}
+
+/* SCOPE ROW */
+#scopeRow{flex:0 0 7%;display:flex;border-bottom:1px solid var(--border)}
+#scopeWrap{flex:1;position:relative;overflow:hidden;background:#050509}
+#scope{width:100%;height:100%}
+#stateLabel{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--vt);font-size:clamp(42px,11vw,72px);
+  letter-spacing:10px;font-weight:normal;
+  pointer-events:none;z-index:2;
+  transition:color .05s,text-shadow .05s;
+  text-transform:uppercase;opacity:0.85;
+}
+.scopeLbl{position:absolute;top:5px;left:10px;font-family:var(--vt);font-size:11px;letter-spacing:4px;color:rgba(232,255,0,.2)}
+/* BPM panel */
+#bpmPanel{
+  flex:0 0 72px;
+  background:var(--panel);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+}
+#bpmVal{font-family:var(--vt);font-size:24px;letter-spacing:1px;color:var(--text);line-height:1}
+.bpmLbl{font-size:6px;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+.bpmBtn{
+  background:transparent;border:1px solid var(--dim);color:var(--dim);
+  font-family:var(--vt);font-size:18px;
+  width:52px;height:28px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  line-height:1;padding:0;transition:color .08s,border-color .08s;
+  touch-action:manipulation;
+}
+.bpmBtn:active{color:var(--text);border-color:var(--text);background:rgba(255,255,255,.08)}
+
+/* SLIDER ROWS — stacked */
+#sliders{flex:0 0 auto;display:flex;flex-direction:column;gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.slRow{background:var(--panel);padding:7px 12px;display:flex;align-items:center;gap:8px}
+.slLabel{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);flex-shrink:0;width:40px}
+.slVal{font-family:var(--vt);font-size:14px;letter-spacing:1px;color:var(--text);flex-shrink:0;width:52px;text-align:right}
+.rangeWrap{flex:1;height:32px;display:flex;align-items:center}
+input[type=range].sl{width:100%;-webkit-appearance:none;appearance:none;height:3px;background:var(--dim);outline:none;cursor:pointer;border-radius:2px}
+input[type=range].sl::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;border:2px solid;cursor:pointer}
+#slMorph::-webkit-slider-thumb{background:var(--s);border-color:var(--s);box-shadow:0 0 7px var(--s)}
+#slHarm::-webkit-slider-thumb{background:var(--b2);border-color:var(--b2);box-shadow:0 0 7px var(--b2)}
+.slLabel.b2col{color:rgba(255,149,0,.6)}
+
+/* SEQUENCER — shared grid styles */
+.seqRow{
+  flex:0 0 auto;
+  display:grid;grid-template-columns:repeat(16,1fr);
+  gap:4px;padding:7px 8px;background:var(--bg);
+}
+#seqWrap{border-bottom:1px solid var(--border)}
+#seq2Wrap{border-bottom:1px solid var(--border)}
+
+/* PRIMARY steps */
+.step{
+  height:28px;border-radius:2px;cursor:pointer;
+  border:1px solid var(--border);background:var(--panel);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;transition:background .07s,border-color .07s,box-shadow .07s;
+}
+.step.cursor::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:#fff;opacity:.7}
+.step[data-role=kick]{background:rgba(232,255,0,.11);border-color:rgba(232,255,0,.38);box-shadow:0 0 7px rgba(232,255,0,.14)}
+.step[data-role=snare]{background:rgba(255,60,110,.11);border-color:rgba(255,60,110,.38);box-shadow:0 0 7px rgba(255,60,110,.14)}
+.step[data-role=bass]{background:rgba(0,255,204,.09);border-color:rgba(0,255,204,.33);box-shadow:0 0 7px rgba(0,255,204,.11)}
+.step[data-role=melody]{background:rgba(191,138,255,.09);border-color:rgba(191,138,255,.33);box-shadow:0 0 7px rgba(191,138,255,.11)}
+.stepDot{width:5px;height:5px;border-radius:50%}
+.step[data-role=kick] .stepDot{background:var(--k)}
+.step[data-role=snare] .stepDot{background:var(--s)}
+.step[data-role=bass] .stepDot{background:var(--b)}
+.step[data-role=melody] .stepDot{background:var(--m)}
+.step[data-role=rest] .stepDot{background:var(--dim)}
+
+/* SECONDARY steps */
+.step2{
+  height:28px;border-radius:2px;cursor:pointer;
+  border:1px solid var(--border);background:var(--panel);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;transition:background .07s,border-color .07s,box-shadow .07s;
+}
+.step2.cursor2::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--b2);opacity:.8}
+/* secondary is on/off only — amber when active */
+.step2[data-on="1"]{background:rgba(255,149,0,.1);border-color:rgba(255,149,0,.4);box-shadow:0 0 7px rgba(255,149,0,.15)}
+.step2Dot{width:5px;height:5px;border-radius:50%;background:var(--dim)}
+.step2[data-on="1"] .step2Dot{background:var(--b2);box-shadow:0 0 5px var(--b2)}
+
+/* XY PADS */
+#xySection{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;padding:3px;min-height:0}
+.xyPad{position:relative;border:1px solid var(--border);background:var(--panel);border-radius:2px;overflow:hidden;cursor:crosshair;touch-action:none}
+.xyPad::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at var(--cx,50%) var(--cy,50%),var(--col) 0%,transparent 60%);opacity:.07;pointer-events:none;transition:opacity .1s}
+.xyPad.touching::before{opacity:.17}
+.xyPad::after{content:'';position:absolute;inset:0;background:linear-gradient(var(--border) 1px,transparent 1px) 0 50%/100% 1px no-repeat,linear-gradient(90deg,var(--border) 1px,transparent 1px) 50% 0/1px 100% no-repeat;pointer-events:none}
+.xyLabel{position:absolute;top:4px;left:6px;font-family:var(--vt);font-size:13px;letter-spacing:3px;opacity:.85;pointer-events:none;z-index:2}
+.xyAxX{position:absolute;bottom:4px;left:6px;font-size:6px;letter-spacing:1.5px;text-transform:uppercase;color:#7a7a9a;pointer-events:none;z-index:2}
+.xyAxX::before{content:'← → '}
+.xyAxY{position:absolute;top:4px;right:6px;font-size:6px;letter-spacing:1.5px;text-transform:uppercase;color:#7a7a9a;pointer-events:none;z-index:2;text-align:right}
+.xyAxY::before{content:'↑↓ '}
+.xyAxX{position:absolute;bottom:4px;left:6px;font-size:6px;letter-spacing:1.5px;text-transform:uppercase;color:#5a5a80;pointer-events:none;z-index:2}
+.xyAxX::before{content:'← → '}
+.xyAxY{position:absolute;top:4px;right:6px;font-size:6px;letter-spacing:1.5px;text-transform:uppercase;color:#5a5a80;pointer-events:none;z-index:2;text-align:right}
+.xyAxY::before{content:'↑↓ '}
+.xyCursor{position:absolute;width:13px;height:13px;border-radius:50%;border:1px solid;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
+.xyPad[data-voice=kick]{--col:var(--k)}.xyPad[data-voice=snare]{--col:var(--s)}.xyPad[data-voice=bass]{--col:var(--b)}.xyPad[data-voice=melody]{--col:var(--m)}
+.xyPad[data-voice=kick] .xyLabel{color:var(--k)}.xyPad[data-voice=snare] .xyLabel{color:var(--s)}.xyPad[data-voice=bass] .xyLabel{color:var(--b)}.xyPad[data-voice=melody] .xyLabel{color:var(--m)}
+.xyPad[data-voice=kick] .xyCursor{background:rgba(232,255,0,.2);border-color:var(--k);box-shadow:0 0 7px var(--k)}
+.xyPad[data-voice=snare] .xyCursor{background:rgba(255,60,110,.2);border-color:var(--s);box-shadow:0 0 7px var(--s)}
+.xyPad[data-voice=bass] .xyCursor{background:rgba(0,255,204,.18);border-color:var(--b);box-shadow:0 0 7px var(--b)}
+.xyPad[data-voice=melody] .xyCursor{background:rgba(191,138,255,.18);border-color:var(--m);box-shadow:0 0 7px var(--m)}
+
+/* BOTTOM BAR */
+#bottomBar{flex:0 0 auto;display:flex;gap:6px;padding:8px 10px 10px;border-top:1px solid var(--border);background:var(--bg)}
+.btn{flex:1;background:transparent;border:1px solid var(--dim);font-family:var(--vt);font-size:20px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;padding:12px 4px;color:var(--dim);transition:all .08s;text-align:center}
+#mutBtn{flex:2;border-color:var(--s);color:var(--s);text-shadow:0 0 10px rgba(255,60,110,.5)}
+#mutBtn:active,#mutBtn.flash{background:rgba(255,60,110,.12)}
+#rndBtn{border-color:#888;color:#aaa}
+#rnd2Btn{border-color:var(--b2);color:var(--b2);text-shadow:0 0 8px rgba(255,149,0,.4)}
+#rndBtn:active{background:rgba(255,255,255,.07);color:#fff;border-color:#fff}
+#rnd2Btn:active{background:rgba(255,149,0,.1)}
+#clrBtn:active{border-color:var(--text);color:var(--text);background:rgba(255,255,255,.05)}
+#clr2Btn:active{border-color:var(--b2);color:var(--b2);background:rgba(255,149,0,.08)}
+
+/* SEED BAR */
+#seedBar{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  padding:5px 10px;border-top:1px solid var(--border);background:var(--panel);
+}
+#seedDisplay{
+  flex:1;font-family:var(--vt);font-size:18px;letter-spacing:4px;
+  color:var(--k);background:transparent;border:1px solid var(--border);
+  padding:5px 8px;outline:none;text-transform:uppercase;
+  cursor:pointer;text-align:center;
+  transition:border-color .1s;
+}
+#seedDisplay:focus{border-color:var(--k);color:#fff}
+#seedLoad{
+  background:transparent;border:1px solid #6a6a90;color:#aaaacc;
+  font-family:var(--vt);font-size:16px;letter-spacing:2px;
+  padding:6px 12px;cursor:pointer;text-transform:uppercase;
+  transition:all .08s;white-space:nowrap;
+}
+#seedLoad:active{border-color:var(--k);color:var(--k);background:rgba(232,255,0,.07)}
+.seedLbl{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:#6a6a90;white-space:nowrap}
+#scanlines{position:fixed;inset:0;z-index:99;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0,rgba(0,0,0,.08) 1px,transparent 1px,transparent 4px)}
+</style>
+</head>
+<body>
+
+<!-- INIT -->
+<div id="init">
+  <div class="ib"></div><div class="isl"></div>
+  <div class="it">OCULUS<br>DEXTER</div>
+  <div class="isub">dual voice / harmonic layer</div>
+  <button id="iBtn">[ ACTIVATE ]</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <div id="scopeRow">
+    <div id="scopeWrap">
+      <canvas id="scope"></canvas>
+      <div class="scopeLbl">OSC&#178;</div>
+      <div id="stateLabel">&#8212;</div>
+    </div>
+    <div id="bpmPanel">
+      <button class="bpmBtn" id="bpmUp">&#9650;</button>
+      <div id="bpmVal">111</div>
+      <div class="bpmLbl">BPM</div>
+      <button class="bpmBtn" id="bpmDn">&#9660;</button>
+    </div>
+  </div>
+
+  <!-- MORPH + HARM stacked -->
+  <div id="sliders">
+    <div class="slRow">
+      <div class="slLabel">MORPH</div>
+      <div class="rangeWrap"><input type="range" class="sl" id="slMorph" min="0" max="1" value="0.5" step="0.01"></div>
+      <div class="slVal" id="vlMorph">.50</div>
+    </div>
+    <div class="slRow">
+      <div class="slLabel b2col">HARM&#178;</div>
+      <div class="rangeWrap"><input type="range" class="sl" id="slHarm" min="0" max="1" value="0.3" step="0.01"></div>
+      <div class="slVal" id="vlHarm">P 5TH</div>
+    </div>
+  </div>
+
+  <!-- PRIMARY sequencer -->
+  <div class="seqRow" id="seqWrap"></div>
+
+  <!-- SECONDARY sequencer -->
+  <div class="seqRow" id="seq2Wrap"></div>
+
+  <!-- XY PADS -->
+  <div id="xySection">
+    <div class="xyPad" data-voice="kick" id="xy-kick">
+      <div class="xyLabel">KICK</div><div class="xyAxX">SWEEP</div><div class="xyAxY">OCTAVE</div>
+      <div class="xyCursor" id="cur-kick"></div>
+    </div>
+    <div class="xyPad" data-voice="snare" id="xy-snare">
+      <div class="xyLabel">SNARE</div><div class="xyAxX">BODY/NOISE</div><div class="xyAxY">SNAP</div>
+      <div class="xyCursor" id="cur-snare"></div>
+    </div>
+    <div class="xyPad" data-voice="bass" id="xy-bass">
+      <div class="xyLabel">BASS</div><div class="xyAxX">CUTOFF</div><div class="xyAxY">RESONANCE</div>
+      <div class="xyCursor" id="cur-bass"></div>
+    </div>
+    <div class="xyPad" data-voice="melody" id="xy-melody">
+      <div class="xyLabel">MELODY</div><div class="xyAxX">CUTOFF</div><div class="xyAxY">INTERVAL</div>
+      <div class="xyCursor" id="cur-melody"></div>
+    </div>
+  </div>
+
+  <div id="bottomBar">
+    <button class="btn" id="rndBtn">SEQ 1</button>
+    <button class="btn" id="rnd2Btn">SEQ 2</button>
+    <button class="btn" id="mutBtn">[ MUTATE ]</button>
+  </div>
+
+  <div id="seedBar">
+    <div class="seedLbl">SEED</div>
+    <input id="seedDisplay" type="text" maxlength="12" placeholder="············" spellcheck="false" autocomplete="off">
+    <button id="seedLoad">LOAD</button>
+  </div>
+
+</div>
+<div id="scanlines"></div>
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+let BPM = 111, STEP_DUR = 60 / (BPM * 4);
+const STEPS = 16, LOOKAHEAD = .2, SCHED_INT = 20;
+
+const ROLE_CYCLE = ['rest','kick','snare','bass','melody'];
+const RC = { kick:'#e8ff00', bass:'#00ffcc', snare:'#ff3c6e', melody:'#bf8aff', rest:'#1a1a2e' };
+const COL2 = '#ff9500';
+
+const SCALES = { DORIAN:[0,2,3,5,7,9,10], PHRYGIAN:[0,1,3,5,7,8,10], HUNGARIAN:[0,2,3,6,7,8,11], BLUES:[0,3,5,6,7,10] };
+const ROOTS  = { D:36.71, G:49, A:55, C:32.70, F:43.65 };
+
+// PRIMARY sequencer
+let seqSteps = Array(STEPS).fill('rest');
+let seqNotes = Array(STEPS).fill(null);
+
+// SECONDARY sequencer — on/off per step; note derives from primary
+let seq2Steps = Array(STEPS).fill(0); // 0=off, 1=on
+let seq2Notes = Array(STEPS).fill(null);
+
+let scaleName = 'DORIAN', scaleInts = SCALES.DORIAN, rootHz = ROOTS.D;
+
+const XY = {
+  kick:   { x:.4, y:.5 },
+  snare:  { x:.5, y:.4 },
+  bass:   { x:.4, y:.6 },
+  melody: { x:.5, y:.3 },
+};
+
+let morphAmt  = .5;  // global: decay, resonance, noise, osc character
+let morphAmt2 = .3;  // secondary harmonic ratio control only
+
+// ── Audio nodes — PRIMARY chain
+let actx, masterBus, masterComp, masterLim, tapeWS;
+let oscNode, noSrc, noBuf, oscGain, noGain, wsNode, filtNode;
+let analyser, scopeData;
+
+// ── Audio nodes — SECONDARY chain (independent osc + filter, lighter weight)
+let osc2Node, no2Gain, ws2Node, filt2Node, osc2Gain;
+let no2Src;
+
+// ── Sequencer clocks (shared)
+let curStep = 0, nextTime = 0, schedTmr = null, playing = false;
+
+// ── Scope
+let sCanvas, sCtx, sW, sH, sCol = '#e8ff00';
+
+// ══════════════════════════════════════════════════
+// AUDIO INIT
+// ══════════════════════════════════════════════════
+function initAudio() {
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  const sr = actx.sampleRate;
+
+  // Shared noise buffer
+  noBuf = actx.createBuffer(1, sr * 2, sr);
+  const nd = noBuf.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+  // ── Master chain
+  masterLim = actx.createDynamicsCompressor();
+  masterLim.threshold.value = -1.5; masterLim.knee.value = 1;
+  masterLim.ratio.value = 20; masterLim.attack.value = .0003; masterLim.release.value = .04;
+  masterLim.connect(actx.destination);
+
+  masterComp = actx.createDynamicsCompressor();
+  masterComp.threshold.value = -12; masterComp.knee.value = 5;
+  masterComp.ratio.value = 4; masterComp.attack.value = .006; masterComp.release.value = .16;
+  masterComp.connect(masterLim);
+
+  tapeWS = actx.createWaveShaper();
+  tapeWS.oversample = '4x'; updTape(); tapeWS.connect(masterComp);
+
+  masterBus = actx.createGain();
+  masterBus.gain.value = .82; masterBus.connect(tapeWS);
+
+  analyser = actx.createAnalyser();
+  analyser.fftSize = 1024; analyser.smoothingTimeConstant = .6;
+  scopeData = new Float32Array(analyser.frequencyBinCount);
+  analyser.connect(masterBus);
+
+  // ── PRIMARY voice chain
+  filtNode = actx.createBiquadFilter();
+  filtNode.type = 'lowpass'; filtNode.frequency.value = 400; filtNode.Q.value = 1.5;
+  filtNode.connect(analyser);
+
+  wsNode = actx.createWaveShaper();
+  wsNode.oversample = '2x'; updWS(); wsNode.connect(filtNode);
+
+  oscGain = actx.createGain(); oscGain.gain.value = .001;
+  oscGain.connect(wsNode); oscGain.connect(filtNode);
+
+  noGain = actx.createGain(); noGain.gain.value = .001;
+  noGain.connect(wsNode);
+
+  oscNode = actx.createOscillator();
+  oscNode.type = 'sine'; oscNode.frequency.value = 55;
+  oscNode.connect(oscGain); oscNode.start();
+
+  noSrc = actx.createBufferSource();
+  noSrc.buffer = noBuf; noSrc.loop = true;
+  noSrc.connect(noGain); noSrc.start();
+
+  // ── SECONDARY voice chain
+  // Sits at -5db relative to primary, routed through its own ws/filter → analyser
+  filt2Node = actx.createBiquadFilter();
+  filt2Node.type = 'bandpass'; filt2Node.frequency.value = 800; filt2Node.Q.value = 3;
+  filt2Node.connect(analyser); // same analyser — blends in the scope
+
+  ws2Node = actx.createWaveShaper();
+  ws2Node.oversample = '2x'; updWS2(); ws2Node.connect(filt2Node);
+
+  osc2Gain = actx.createGain(); osc2Gain.gain.value = .001;
+  osc2Gain.connect(ws2Node); osc2Gain.connect(filt2Node);
+
+  no2Gain = actx.createGain(); no2Gain.gain.value = .001;
+  no2Gain.connect(ws2Node);
+
+  osc2Node = actx.createOscillator();
+  osc2Node.type = 'triangle'; // triangle for a softer secondary timbre
+  osc2Node.frequency.value = 220;
+  osc2Node.connect(osc2Gain); osc2Node.start();
+
+  no2Src = actx.createBufferSource();
+  no2Src.buffer = noBuf; no2Src.loop = true;
+  no2Src.connect(no2Gain); no2Src.start();
+}
+
+// ── WaveShaper — PRIMARY (fixed, original values)
+function updWS() {
+  if (!wsNode) return;
+  const c = new Float32Array(512);
+  for (let i = 0; i < 512; i++) { const x = (i*2/512)-1; c[i] = Math.tanh(x*3.5)*0.7; }
+  wsNode.curve = c;
+}
+// ── WaveShaper — SECONDARY (fixed saturation)
+function updWS2() {
+  if (!ws2Node) return;
+  const c = new Float32Array(512);
+  for (let i = 0; i < 512; i++) { const x = (i*2/512)-1; c[i] = Math.tanh(x*2.5)*0.6; }
+  ws2Node.curve = c;
+}
+function updTape() {
+  if (!tapeWS) return;
+  const c = new Float32Array(512);
+  for (let i = 0; i < 512; i++) { const x = (i*2/512)-1; c[i] = Math.tanh(x*1.8)*0.75; }
+  tapeWS.curve = c;
+}
+// ══════════════════════════════════════════════════
+// SECONDARY VOICE — unison doubler + harmonic offset
+// Mirrors the primary's waveform type and pitch envelope exactly,
+// detuned by a few cents for thickness, then transposed by the
+// HARM² harmonic ratio for the interval relationship.
+// ══════════════════════════════════════════════════
+const HARMONIC_RATIOS = [1.0, 1.25, 1.333, 1.5, 1.667, 2.0, 0.5, 0.75];
+
+function deriveSecFreq(primaryFreq) {
+  const ratioIdx = Math.floor(morphAmt2 * (HARMONIC_RATIOS.length - 1));
+  const blend    = (morphAmt2 * (HARMONIC_RATIOS.length - 1)) % 1;
+  const r1 = HARMONIC_RATIOS[ratioIdx];
+  const r2 = HARMONIC_RATIOS[Math.min(ratioIdx+1, HARMONIC_RATIOS.length-1)];
+  return primaryFreq * (r1 + (r2 - r1) * blend);
+}
+
+// detune in cents → frequency ratio
+function cents(c) { return Math.pow(2, c/1200); }
+
+function morphSecondary(t, primaryFreq, primaryRole, stepIdx, vel, primaryOscType, primaryDc) {
+  // Harmonic interval + slight detune (±7 cents alternating by step for chorus width)
+  const detune = (stepIdx % 2 === 0) ? cents(7) : cents(-7);
+  const baseFreq2 = deriveSecFreq(primaryFreq) * detune;
+
+  // Match primary waveform
+  osc2Node.type = primaryOscType;
+
+  // Volume — slightly under primary so it fattens without overpowering
+  const vol2 = vel * .55;
+
+  // ── Pitch — mirror the primary's sweep shape scaled to the harmonic freq
+  osc2Node.frequency.cancelScheduledValues(t);
+
+  if (primaryRole === 'kick') {
+    const p = getKickP();
+    osc2Node.frequency.setValueAtTime(baseFreq2 * (2 + p.sweep * 2), t);
+    osc2Node.frequency.exponentialRampToValueAtTime(baseFreq2, t + .008);
+    osc2Node.frequency.exponentialRampToValueAtTime(baseFreq2 * (1 - p.sweep * .7), t + .025);
+    osc2Node.frequency.exponentialRampToValueAtTime(28 * detune, t + primaryDc * .8);
+  } else if (primaryRole === 'bass') {
+    osc2Node.frequency.setValueAtTime(baseFreq2 * 1.02, t);
+    osc2Node.frequency.exponentialRampToValueAtTime(baseFreq2, t + .025);
+  } else if (primaryRole === 'snare') {
+    const p = getSnareP();
+    osc2Node.frequency.setValueAtTime(baseFreq2 * 2.2, t);
+    osc2Node.frequency.exponentialRampToValueAtTime(baseFreq2, t + .008);
+    osc2Node.frequency.exponentialRampToValueAtTime(baseFreq2 * .55, t + primaryDc);
+  } else { // melody
+    osc2Node.frequency.setValueAtTime(baseFreq2, t);
+  }
+
+  // ── Envelope — mirror primary decay exactly
+  osc2Gain.gain.cancelScheduledValues(t);
+  osc2Gain.gain.setValueAtTime(.001, t);
+  if (primaryRole === 'kick') {
+    osc2Gain.gain.linearRampToValueAtTime(vol2, t + .003);
+    osc2Gain.gain.exponentialRampToValueAtTime(vol2 * .35, t + .05);
+    osc2Gain.gain.exponentialRampToValueAtTime(.001, t + primaryDc);
+  } else if (primaryRole === 'bass') {
+    osc2Gain.gain.linearRampToValueAtTime(vol2, t + .006);
+    osc2Gain.gain.setTargetAtTime(vol2 * .5, t + .04, .06);
+    osc2Gain.gain.exponentialRampToValueAtTime(.001, t + primaryDc);
+  } else if (primaryRole === 'snare') {
+    osc2Gain.gain.linearRampToValueAtTime(vol2 * .6, t + .002);
+    osc2Gain.gain.exponentialRampToValueAtTime(.001, t + primaryDc * .7);
+  } else {
+    osc2Gain.gain.linearRampToValueAtTime(vol2, t + .012);
+    osc2Gain.gain.exponentialRampToValueAtTime(.001, t + primaryDc);
+  }
+
+  // ── Noise — mirror primary noise shape
+  no2Gain.gain.cancelScheduledValues(t);
+  no2Gain.gain.setValueAtTime(.001, t);
+  if (primaryRole === 'snare') {
+    no2Gain.gain.linearRampToValueAtTime(vel * .5, t + .001);
+    no2Gain.gain.exponentialRampToValueAtTime(vel * .15, t + .018);
+    no2Gain.gain.exponentialRampToValueAtTime(.001, t + primaryDc);
+  } else {
+    no2Gain.gain.setValueAtTime(.001, t + primaryDc);
+  }
+
+  // ── Filter — lowpass mirroring primary filter sweep
+  filt2Node.type = 'lowpass';
+  filt2Node.frequency.cancelScheduledValues(t);
+  filt2Node.Q.cancelScheduledValues(t);
+  if (primaryRole === 'kick') {
+    filt2Node.frequency.setValueAtTime(300, t);
+    filt2Node.frequency.linearRampToValueAtTime(60, t + primaryDc * .6);
+    filt2Node.Q.setValueAtTime(.5 + morphAmt * 2, t);
+  } else if (primaryRole === 'bass') {
+    const p = getBassP();
+    filt2Node.frequency.setValueAtTime(60, t);
+    filt2Node.frequency.exponentialRampToValueAtTime(Math.min(4000, p.cutoff), t + .018);
+    filt2Node.frequency.exponentialRampToValueAtTime(Math.max(60, baseFreq2 * .9), t + primaryDc * .55);
+    filt2Node.Q.setValueAtTime(p.filtQ, t);
+    filt2Node.Q.exponentialRampToValueAtTime(.8, t + primaryDc * .4);
+  } else if (primaryRole === 'snare') {
+    const p = getSnareP();
+    filt2Node.frequency.setValueAtTime(p.snap * detune, t);
+    filt2Node.frequency.exponentialRampToValueAtTime(1200, t + primaryDc * .5);
+    filt2Node.Q.setValueAtTime(2 + morphAmt * 3, t);
+  } else {
+    const p = getMelodyP();
+    filt2Node.frequency.setValueAtTime(120, t);
+    filt2Node.frequency.exponentialRampToValueAtTime(Math.min(6000, p.cutoff * detune), t + .022);
+    filt2Node.frequency.exponentialRampToValueAtTime(baseFreq2 * 1.2, t + primaryDc * .6);
+    filt2Node.Q.setValueAtTime(p.filtQ, t);
+    filt2Node.Q.exponentialRampToValueAtTime(1.2, t + primaryDc * .5);
+  }
+}
+
+// ══════════════════════════════════════════════════
+// PRIMARY VOICE PARAMS
+// MORPH (global): decay length, filter resonance, noise amt, osc brightness
+// XY per voice:   musical/timbral shaping
+// ══════════════════════════════════════════════════
+const MELODY_INTERVALS = [1, 1.25, 1.333, 1.5, 1.667, 2]; // unison,3rd,4th,5th,6th,oct
+
+function getKickP() {
+  const {x,y} = XY.kick;
+  const octave = 1 + Math.round(y * 2);           // Y: octave 1/2/3 of root
+  const freq = rootHz * Math.pow(2, octave);
+  const sweep = .2 + x * .7;                       // X: pitch sweep amount
+  const decay = .12 + morphAmt * .5;               // MORPH: short snap → long boom
+  return { freq, sweep, decay };
+}
+function getSnareP() {
+  const {x,y} = XY.snare;
+  const bodyNoiseMix = x;                           // X: 0=all body, 1=all noise
+  const snap = 1200 + y * 6000;                     // Y: snap freq (bright ↑)
+  const decay = .03 + morphAmt * .2;               // MORPH: tight → loose
+  const noiseVol = .3 + bodyNoiseMix * .7;
+  const bodyVol  = 1 - bodyNoiseMix * .6;
+  return { snap, decay, noiseVol, bodyVol, bodyFreq: 160 + (1-y) * 160 };
+}
+function getBassP() {
+  const {x,y} = XY.bass;
+  const cutoff = 80 + x * 3000;                    // X: filter cutoff
+  const filtQ  = .5 + y * 12;                      // Y: resonance
+  const decay  = .15 + morphAmt * .6;              // MORPH: stab → sustained
+  const noise  = morphAmt * .06;                   // MORPH: adds grit at top
+  return { cutoff, filtQ, decay, noise };
+}
+function getMelodyP() {
+  const {x,y} = XY.melody;
+  const cutoff  = 300 + x * 5000;                  // X: filter brightness
+  const iIdx    = Math.min(Math.floor(y * MELODY_INTERVALS.length), MELODY_INTERVALS.length-1);
+  const interval = MELODY_INTERVALS[iIdx];          // Y: harmonic interval
+  const decay   = .1 + morphAmt * .7;              // MORPH: pluck → pad
+  const filtQ   = 1 + morphAmt * 9;               // MORPH: adds resonance
+  return { cutoff, interval, decay, filtQ };
+}
+
+// ══════════════════════════════════════════════════
+// PRIMARY VOICE MORPHS
+// ══════════════════════════════════════════════════
+function morphKick(t, vel) {
+  const p = getKickP();
+  const dcMult = morphAmt > .75 ? 1 + (morphAmt - .75) * 4 : 1;
+  const dc = p.decay * (.8 + Math.random() * .4) * dcMult;
+  const kf = p.freq + Math.random() * 8;
+  // Osc type shifts with morph: low=sine(punchy), high=triangle(softer sub)
+  oscNode.type = morphAmt < .4 ? 'sine' : 'triangle';
+  oscNode.frequency.cancelScheduledValues(t);
+  oscNode.frequency.setValueAtTime(kf * (2 + p.sweep * 2), t);
+  oscNode.frequency.exponentialRampToValueAtTime(kf, t + .008);
+  oscNode.frequency.exponentialRampToValueAtTime(kf * (1 - p.sweep * .7), t + .025);
+  oscNode.frequency.exponentialRampToValueAtTime(28, t + dc * .8);
+  oscGain.gain.cancelScheduledValues(t);
+  oscGain.gain.setValueAtTime(.001, t);
+  oscGain.gain.linearRampToValueAtTime(vel * 1.4, t + .003);
+  oscGain.gain.exponentialRampToValueAtTime(vel * .5, t + .05);
+  oscGain.gain.exponentialRampToValueAtTime(.001, t + dc);
+  // Noise punch at attack, scales with morph
+  const nv = morphAmt * .3 * vel;
+  noGain.gain.cancelScheduledValues(t);
+  noGain.gain.setValueAtTime(.001, t);
+  if (nv > .005) { noGain.gain.linearRampToValueAtTime(nv, t + .002); noGain.gain.exponentialRampToValueAtTime(.001, t + .04); }
+  else { noGain.gain.setValueAtTime(.001, t + dc); }
+  filtNode.frequency.cancelScheduledValues(t); filtNode.Q.cancelScheduledValues(t);
+  filtNode.frequency.setValueAtTime(300, t);
+  filtNode.frequency.linearRampToValueAtTime(60, t + dc * .6);
+  filtNode.Q.setValueAtTime(.5 + morphAmt * 2, t);
+  sDisp(t, 'kick', kf, 0, 120, 0);
+  return { freq: kf, oscType: oscNode.type, dc };
+}
+
+function morphBass(t, vel, freq) {
+  const p = getBassP();
+  const dcMult = morphAmt > .75 ? 1 + (morphAmt - .75) * 4 : 1;
+  const dc = p.decay * (.8 + Math.random() * .35) * dcMult;
+  const bv = vel * .95;
+  oscNode.type = morphAmt < .5 ? 'sine' : 'triangle';
+  oscNode.frequency.cancelScheduledValues(t);
+  oscNode.frequency.setValueAtTime(freq * 1.02, t);
+  oscNode.frequency.exponentialRampToValueAtTime(freq, t + .025);
+  oscGain.gain.cancelScheduledValues(t);
+  oscGain.gain.setValueAtTime(.001, t);
+  oscGain.gain.linearRampToValueAtTime(bv, t + .006);
+  oscGain.gain.setTargetAtTime(bv * .5, t + .04, .06);
+  oscGain.gain.exponentialRampToValueAtTime(.001, t + dc);
+  noGain.gain.cancelScheduledValues(t);
+  noGain.gain.setValueAtTime(.001, t);
+  if (p.noise > .005) { noGain.gain.linearRampToValueAtTime(p.noise * bv, t + .008); noGain.gain.exponentialRampToValueAtTime(.001, t + dc * .3); }
+  else { noGain.gain.setValueAtTime(.001, t + dc); }
+  filtNode.frequency.cancelScheduledValues(t); filtNode.Q.cancelScheduledValues(t);
+  filtNode.frequency.setValueAtTime(60, t);
+  filtNode.frequency.exponentialRampToValueAtTime(Math.min(4000, p.cutoff), t + .018);
+  filtNode.frequency.exponentialRampToValueAtTime(Math.max(60, freq * .9), t + dc * .55);
+  filtNode.Q.setValueAtTime(p.filtQ + Math.random() * 2, t);
+  filtNode.Q.exponentialRampToValueAtTime(.8, t + dc * .4);
+  sDisp(t, 'bass', freq, .3, p.cutoff, p.noise * 100);
+  return { freq, oscType: oscNode.type, dc };
+}
+
+function morphSnare(t, vel) {
+  const p = getSnareP();
+  const dcMult = morphAmt > .75 ? 1 + (morphAmt - .75) * 4 : 1;
+  const dc = p.decay * (.8 + Math.random() * .4) * dcMult;
+  const bf = p.bodyFreq + Math.random() * 40;
+  oscNode.type = 'sine';
+  oscNode.frequency.cancelScheduledValues(t);
+  oscNode.frequency.setValueAtTime(bf * 2.2, t);
+  oscNode.frequency.exponentialRampToValueAtTime(bf, t + .008);
+  oscNode.frequency.exponentialRampToValueAtTime(bf * .5, t + dc);
+  const bv = vel * .55 * p.bodyVol;
+  oscGain.gain.cancelScheduledValues(t);
+  oscGain.gain.setValueAtTime(.001, t);
+  oscGain.gain.linearRampToValueAtTime(bv, t + .002);
+  oscGain.gain.exponentialRampToValueAtTime(.001, t + dc * .7);
+  const nv = vel * p.noiseVol;
+  noGain.gain.cancelScheduledValues(t);
+  noGain.gain.setValueAtTime(.001, t);
+  noGain.gain.linearRampToValueAtTime(nv, t + .001);
+  noGain.gain.exponentialRampToValueAtTime(nv * .3, t + .018);
+  noGain.gain.exponentialRampToValueAtTime(.001, t + dc);
+  filtNode.frequency.cancelScheduledValues(t); filtNode.Q.cancelScheduledValues(t);
+  filtNode.frequency.setValueAtTime(p.snap + Math.random() * 800, t);
+  filtNode.frequency.exponentialRampToValueAtTime(1200, t + dc * .5);
+  filtNode.Q.setValueAtTime(2 + morphAmt * 4, t);
+  filtNode.Q.exponentialRampToValueAtTime(.8, t + dc);
+  sDisp(t, 'snare', bf, .9, p.snap, nv * 100);
+  return { freq: bf, oscType: 'sine', dc };
+}
+
+function morphMelody(t, vel, baseFreq) {
+  const p = getMelodyP();
+  const freq = baseFreq * p.interval;
+  const dcMult = morphAmt > .75 ? 1 + (morphAmt - .75) * 4 : 1;
+  const dc = p.decay * (.8 + Math.random() * .4) * dcMult;
+
+  oscNode.type = morphAmt < .45 ? 'sine' : 'triangle';
+  const bv = vel * .18 / (p.interval * 1.8);
+
+  oscNode.frequency.cancelScheduledValues(t);
+  oscNode.frequency.setValueAtTime(freq, t);
+
+  oscGain.gain.cancelScheduledValues(t);
+  oscGain.gain.setValueAtTime(.001, t);
+  oscGain.gain.linearRampToValueAtTime(bv, t + .012);
+  oscGain.gain.exponentialRampToValueAtTime(.001, t + dc);
+
+  noGain.gain.cancelScheduledValues(t);
+  noGain.gain.setValueAtTime(.001, t);
+  noGain.gain.setValueAtTime(.001, t + dc);
+
+  filtNode.type = 'lowpass';
+  filtNode.frequency.cancelScheduledValues(t);
+  filtNode.Q.cancelScheduledValues(t);
+  filtNode.frequency.setValueAtTime(120, t);
+  filtNode.frequency.exponentialRampToValueAtTime(Math.min(6000, p.cutoff), t + .022);
+  filtNode.frequency.exponentialRampToValueAtTime(freq * 1.2, t + dc * .6);
+  filtNode.Q.setValueAtTime(p.filtQ + Math.random() * 3, t);
+  filtNode.Q.exponentialRampToValueAtTime(1.2, t + dc * .5);
+
+  sDisp(t, 'melody', freq, .55, p.cutoff, 2);
+  return { freq, oscType: oscNode.type, dc };
+}
+
+// ══════════════════════════════════════════════════
+// NOTE POOLS
+// ══════════════════════════════════════════════════
+function buildPool(root, ints, oct) {
+  const pool = [];
+  for (let o=0; o<=1; o++) ints.forEach(s => pool.push(root * Math.pow(2, oct+o+s/12)));
+  return pool;
+}
+function pickFreq(role) {
+  if (role==='bass')   { const p=buildPool(rootHz,scaleInts,1); return p[~~(Math.random()*Math.min(6,p.length))]; }
+  if (role==='melody') { const p=buildPool(rootHz,scaleInts,2); return p[~~(Math.random()*p.length)]; }
+  return rootHz;
+}
+function regenNotes() {
+  seqNotes = seqSteps.map(role => ({ role, vel:.7+Math.random()*.3, freq:pickFreq(role), ghost:Math.random()<.15 }));
+  // Secondary notes derive from primary notes at same step
+  seq2Notes = seq2Steps.map((on, i) => {
+    if (!on) return null;
+    const pn = seqNotes[i];
+    const baseFreq = (pn && pn.role !== 'rest') ? pn.freq : rootHz * 2;
+    return { freq: baseFreq, vel: .55 + Math.random() * .3 };
+  });
+}
+function mutateNotes() {
+  if (Math.random() < .5) { const k=Object.keys(SCALES); scaleName=k[~~(Math.random()*k.length)]; scaleInts=SCALES[scaleName]; }
+  if (Math.random() < .4) { const k=Object.keys(ROOTS); const rk=k[~~(Math.random()*k.length)]; rootHz=ROOTS[rk]; }
+  regenNotes();
+}
+
+// ══════════════════════════════════════════════════
+// SCHEDULER
+// ══════════════════════════════════════════════════
+function schedLoop() {
+  if (!playing) return;
+  while (nextTime < actx.currentTime + LOOKAHEAD) {
+    fireStep(curStep, nextTime);
+    updCursor(curStep, nextTime);
+    curStep = (curStep+1) % STEPS;
+    nextTime += STEP_DUR;
+  }
+  schedTmr = setTimeout(schedLoop, SCHED_INT);
+}
+
+function fireStep(i, t) {
+  const n = seqNotes[i];
+  let primaryFreq = rootHz, primaryOscType = 'sine', primaryDc = .2;
+  if (n && n.role !== 'rest') {
+    const vel = n.ghost ? n.vel*.3 : n.vel;
+    let result;
+    switch (n.role) {
+      case 'kick':   result = morphKick(t, vel); break;
+      case 'bass':   result = morphBass(t, vel, n.freq); break;
+      case 'snare':  result = morphSnare(t, vel); break;
+      case 'melody': result = morphMelody(t, vel, n.freq); break;
+    }
+    if (result) { primaryFreq = result.freq; primaryOscType = result.oscType; primaryDc = result.dc; }
+  }
+  const n2 = seq2Notes[i];
+  if (n2) {
+    const baseFreq = (n && n.role !== 'rest') ? primaryFreq : (n2.freq || rootHz*2);
+    morphSecondary(t, baseFreq, n ? n.role : 'melody', i, n2.vel, primaryOscType, primaryDc);
+  }
+}
+
+function startPlay() {
+  if (actx.state === 'suspended') actx.resume();
+  playing = true; curStep = 0; nextTime = actx.currentTime + .05;
+  schedLoop();
+}
+
+// ══════════════════════════════════════════════════
+// DISPLAY
+// ══════════════════════════════════════════════════
+let stepTOs = [];
+function updCursor(i, at) {
+  const d = Math.max(0, (at - actx.currentTime) * 1000);
+  const t = setTimeout(() => {
+    document.querySelectorAll('.step').forEach((s,j)  => s.classList.toggle('cursor',  j===i));
+    document.querySelectorAll('.step2').forEach((s,j) => s.classList.toggle('cursor2', j===i));
+  }, d);
+  stepTOs.push(t); if (stepTOs.length > 80) clearTimeout(stepTOs.shift());
+}
+
+function freqToNote(freq) {
+  if (!freq || freq < 20) return '—';
+  const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const midi = Math.round(12 * Math.log2(freq / 440) + 69);
+  const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+  const octave = Math.floor(midi / 12) - 1;
+  return name + octave;
+}
+
+function sDisp(at, role, freq, wm, ff, na) {
+  const d = Math.max(0, (at - actx.currentTime) * 1000);
+  setTimeout(() => {
+    const p=g('stateLabel'), c=RC[role];
+    p.textContent = freqToNote(freq);
+    p.style.color = c;
+    p.style.textShadow = `0 0 40px ${c}, 0 0 80px ${c}88, 0 0 2px ${c}`;
+    sCol = c;
+  }, d);
+}
+
+// ══════════════════════════════════════════════════
+// SEQUENCER UI
+// ══════════════════════════════════════════════════
+function buildSeqUI() {
+  const wrap = g('seqWrap'); wrap.innerHTML = '';
+  for (let i=0; i<STEPS; i++) {
+    const d = document.createElement('div');
+    d.className='step'; d.dataset.step=i; d.dataset.role=seqSteps[i];
+    d.innerHTML='<div class="stepDot"></div>';
+    d.addEventListener('click', () => {
+      seqSteps[i] = ROLE_CYCLE[(ROLE_CYCLE.indexOf(seqSteps[i])+1) % ROLE_CYCLE.length];
+      seqNotes[i] = { role:seqSteps[i], vel:.7+Math.random()*.3, freq:pickFreq(seqSteps[i]), ghost:false };
+      // re-derive secondary note for this step
+      if (seq2Steps[i]) {
+        const pf = seqNotes[i].freq;
+        seq2Notes[i] = { freq:pf, vel:.55+Math.random()*.3 };
+      }
+      d.dataset.role = seqSteps[i];
+      if (typeof updateSeedDisplay === 'function') updateSeedDisplay();
+    });
+    wrap.appendChild(d);
+  }
+}
+
+function buildSeq2UI() {
+  const wrap = g('seq2Wrap'); wrap.innerHTML = '';
+  for (let i=0; i<STEPS; i++) {
+    const d = document.createElement('div');
+    d.className='step2'; d.dataset.step2=i; d.dataset.on=seq2Steps[i];
+    d.innerHTML='<div class="step2Dot"></div>';
+    d.addEventListener('click', () => {
+      seq2Steps[i] = seq2Steps[i] ? 0 : 1;
+      d.dataset.on = seq2Steps[i];
+      // derive note from current primary
+      if (seq2Steps[i]) {
+        const pf = (seqNotes[i] && seqNotes[i].role !== 'rest') ? seqNotes[i].freq : rootHz*2;
+        seq2Notes[i] = { freq:pf, vel:.55+Math.random()*.3 };
+      } else {
+        seq2Notes[i] = null;
+      }
+      if (typeof updateSeedDisplay === 'function') updateSeedDisplay();
+    });
+    wrap.appendChild(d);
+  }
+}
+
+// ══════════════════════════════════════════════════
+// XY PAD GESTURE LOOP RECORDER
+// Each pad records the last 2 bars of gesture into a
+// ring buffer. On touch-end the loop plays back
+// automatically, overwritten in real time while touching.
+// ══════════════════════════════════════════════════
+
+const LOOP_BARS   = 2;                        // loop length in bars
+const REC_FPS     = 30;                       // sample rate for recording (Hz)
+const VOICES      = ['kick','snare','bass','melody'];
+
+// Per-voice state
+const xyLoop = {};
+VOICES.forEach(v => {
+  xyLoop[v] = {
+    buf:      [],
+    size:     0,
+    head:     0,
+    filled:   false,
+    playHead: 0,
+    touching: false,
+    recTimer: null,
+  };
+});
+
+// Slider loop state
+const slLoop = {
+  morph: { buf:null, size:0, head:0, filled:false, playHead:0, touching:false, recTimer:null, val:0.5 },
+  harm:  { buf:null, size:0, head:0, filled:false, playHead:0, touching:false, recTimer:null, val:0.3 },
+};
+
+const HARM_NAMES = ['UNISON','MAJ 3','P 4TH','P 5TH','MAJ 6','OCTAVE','SUB','LOW 4'];
+
+function harmName(val) {
+  const idx = Math.min(Math.max(Math.round(val * (HARMONIC_RATIOS.length - 1)), 0), HARM_NAMES.length - 1);
+  return HARM_NAMES[idx];
+}
+
+function applySlider(name, val) {
+  if (name === 'morph') {
+    morphAmt = val;
+    g('slMorph').value = val;
+    g('vlMorph').textContent = val.toFixed(2).replace(/^0/,'');
+  } else {
+    morphAmt2 = val;
+    g('slHarm').value = val;
+    g('vlHarm').textContent = harmName(val);
+  }
+}
+
+function loopBarDuration() {
+  return (60 / BPM) * 4 * LOOP_BARS;        // seconds for 2 bars
+}
+
+function startLoopSystem() {
+  // Init buffer sizes based on current BPM
+  VOICES.forEach(v => {
+    const frames = Math.ceil(loopBarDuration() * REC_FPS);
+    xyLoop[v].size   = frames;
+    xyLoop[v].buf    = Array.from({length: frames}, () => ({x: XY[v].x, y: XY[v].y}));
+    xyLoop[v].head   = 0;
+    xyLoop[v].filled = false;
+    xyLoop[v].playHead = 0;
+  });
+
+  // Init slider loops
+  ['morph','harm'].forEach(s => {
+    const frames = Math.ceil(loopBarDuration() * REC_FPS);
+    slLoop[s].size    = frames;
+    slLoop[s].buf     = new Float32Array(frames).fill(slLoop[s].val);
+    slLoop[s].head    = 0;
+    slLoop[s].filled  = false;
+    slLoop[s].playHead = 0;
+  });
+
+  // Playback ticker
+  setInterval(() => {
+    VOICES.forEach(v => {
+      const lp = xyLoop[v];
+      if (!lp.filled || lp.touching) return;
+      lp.playHead = (lp.playHead + 1) % lp.size;
+      const frame = lp.buf[~~lp.playHead];
+      XY[v].x += (frame.x - XY[v].x) * .35;
+      XY[v].y += (frame.y - XY[v].y) * .35;
+      setXYCursor(v);
+    });
+
+    // Slider playback
+    ['morph','harm'].forEach(s => {
+      const lp = slLoop[s];
+      if (!lp.filled || lp.touching) return;
+      lp.playHead = (lp.playHead + 1) % lp.size;
+      const target = lp.buf[~~lp.playHead];
+      lp.val += (target - lp.val) * .35;
+      applySlider(s, lp.val);
+    });
+  }, 1000 / REC_FPS);
+}
+
+function recordFrame(voice) {
+  const lp = xyLoop[voice];
+  lp.buf[lp.head] = { x: XY[voice].x, y: XY[voice].y };
+  lp.head = (lp.head + 1) % lp.size;
+  if (lp.head === 0) lp.filled = true;
+  // Sync playhead to write head so playback starts from where recording ended
+  lp.playHead = lp.head;
+}
+
+function initXY() {
+  VOICES.forEach(voice => {
+    const pad = g('xy-'+voice);
+    setXYCursor(voice);
+
+    const onMove = (px, py) => {
+      const r = pad.getBoundingClientRect();
+      XY[voice].x = clamp((px-r.left)/r.width, 0, 1);
+      XY[voice].y = clamp(1-(py-r.top)/r.height, 0, 1);
+      setXYCursor(voice);
+      pad.style.setProperty('--cx',(XY[voice].x*100)+'%');
+      pad.style.setProperty('--cy',((1-XY[voice].y)*100)+'%');
+      recordFrame(voice);
+    };
+
+    const onStart = (px, py) => {
+      xyLoop[voice].touching = true;
+      pad.classList.add('touching');
+      // Sync playhead to current write head so recording overwrites seamlessly
+      xyLoop[voice].playHead = xyLoop[voice].head;
+      onMove(px, py);
+      // Start continuous recording timer while held
+      clearInterval(xyLoop[voice].recTimer);
+      xyLoop[voice].recTimer = setInterval(() => {
+        if (xyLoop[voice].touching) recordFrame(voice);
+      }, 1000 / REC_FPS);
+    };
+
+    const onEnd = () => {
+      xyLoop[voice].touching = false;
+      xyLoop[voice].filled   = true;   // always enable playback after first touch
+      pad.classList.remove('touching');
+      clearInterval(xyLoop[voice].recTimer);
+    };
+
+    pad.addEventListener('touchstart', e=>{e.preventDefault();const t=e.touches[0];onStart(t.clientX,t.clientY);},{passive:false});
+    pad.addEventListener('touchmove',  e=>{e.preventDefault();const t=e.touches[0];onMove(t.clientX,t.clientY);},{passive:false});
+    pad.addEventListener('touchend',   onEnd);
+    pad.addEventListener('touchcancel',onEnd);
+    pad.addEventListener('mousedown',  e=>{
+      onStart(e.clientX,e.clientY);
+      const mv = ev => onMove(ev.clientX,ev.clientY);
+      window.addEventListener('mousemove', mv);
+      window.addEventListener('mouseup', ()=>{ window.removeEventListener('mousemove',mv); onEnd(); },{once:true});
+    });
+  });
+}
+
+function setXYCursor(voice) {
+  const cur=g('cur-'+voice), pad=g('xy-'+voice);
+  cur.style.left=(XY[voice].x*100)+'%'; cur.style.top=((1-XY[voice].y)*100)+'%';
+  pad.style.setProperty('--cx',(XY[voice].x*100)+'%');
+  pad.style.setProperty('--cy',((1-XY[voice].y)*100)+'%');
+}
+
+// ══════════════════════════════════════════════════
+// OSCILLOSCOPE
+// ══════════════════════════════════════════════════
+function resScope() {
+  sCanvas=g('scope'); sCtx=sCanvas.getContext('2d');
+  sW=sCanvas.offsetWidth; sH=sCanvas.offsetHeight;
+  sCanvas.width=sW; sCanvas.height=sH;
+}
+function drawScope() {
+  requestAnimationFrame(drawScope);
+  if (!analyser||!sCtx) return;
+  analyser.getFloatTimeDomainData(scopeData);
+  sCtx.fillStyle='rgba(5,5,9,.28)'; sCtx.fillRect(0,0,sW,sH);
+  let start=0;
+  for (let i=1;i<scopeData.length-1;i++){if(scopeData[i]<0&&scopeData[i+1]>=0){start=i;break;}}
+  const sw=sW/512;
+  sCtx.beginPath();
+  for (let i=0;i<512&&start+i<scopeData.length;i++){const v=scopeData[start+i],x=i*sw,y=(1-(v+1)/2)*sH;i===0?sCtx.moveTo(x,y):sCtx.lineTo(x,y);}
+  sCtx.strokeStyle=sCol+'50'; sCtx.lineWidth=5; sCtx.stroke();
+  sCtx.strokeStyle=sCol+'bb'; sCtx.lineWidth=1.5; sCtx.stroke();
+  sCtx.strokeStyle='rgba(24,24,48,.5)'; sCtx.lineWidth=1;
+  sCtx.beginPath(); sCtx.moveTo(0,sH/2); sCtx.lineTo(sW,sH/2); sCtx.stroke();
+}
+
+// ══════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════
+function g(id){return document.getElementById(id);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+// ══════════════════════════════════════════════════
+// SEED SYSTEM
+// Encodes: 16 primary steps (5 states) + 16 secondary steps (2 states)
+//          + scale (4) + root (5) into a 12-char base-36 string
+// ══════════════════════════════════════════════════
+const ROLE_IDX  = { rest:0, kick:1, snare:2, bass:3, melody:4 };
+const IDX_ROLE  = ['rest','kick','snare','bass','melody'];
+const SCALE_KEYS = Object.keys(SCALES);   // ['DORIAN','PHRYGIAN','HUNGARIAN','BLUES']
+const ROOT_KEYS  = Object.keys(ROOTS);    // ['D','G','A','C','F']
+
+function encodeSeed() {
+  // Pack primary steps: base-5, 16 digits → big integer
+  let primary = 0n;
+  for (let i = 15; i >= 0; i--) {
+    primary = primary * 5n + BigInt(ROLE_IDX[seqSteps[i]] || 0);
+  }
+  // Pack secondary steps: 16 bits
+  let secondary = 0n;
+  for (let i = 15; i >= 0; i--) {
+    secondary = secondary * 2n + BigInt(seq2Steps[i] ? 1 : 0);
+  }
+  // Pack scale + root: 4 * 5 = 20 combos
+  const meta = BigInt(SCALE_KEYS.indexOf(scaleName)) * 5n + BigInt(ROOT_KEYS.indexOf(ROOT_KEYS.find(k => ROOTS[k] === rootHz) || ROOT_KEYS[0]));
+
+  // Combine into one big integer: primary in low bits, secondary next, meta on top
+  // primary < 5^16 = 152587890625 (~37 bits)
+  // secondary < 2^16 = 65536 (~16 bits)
+  // meta < 20 (~5 bits)
+  const PSEC = 5n ** 16n;   // 152587890625n
+  const SEC  = 2n ** 16n;   // 65536n
+  let val = meta * PSEC * SEC + secondary * PSEC + primary;
+
+  // Encode to base-36, zero-pad to 12 chars
+  let s = val.toString(36).toUpperCase();
+  while (s.length < 12) s = '0' + s;
+  return s;
+}
+
+function decodeSeed(str) {
+  str = str.toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if (str.length < 1) return false;
+  try {
+    // Parse base-36 string directly as BigInt to avoid precision loss
+    const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    let val = 0n;
+    for (let i = 0; i < str.length; i++) {
+      val = val * 36n + BigInt(CHARS.indexOf(str[i]));
+    }
+
+    const PSEC = 5n ** 16n;
+    const SEC  = 2n ** 16n;
+
+    const primary   = val % PSEC; val = val / PSEC;
+    const secondary = val % SEC;  val = val / SEC;
+    const meta      = val;
+
+    // Decode primary steps
+    let tmp = primary;
+    const newSteps = [];
+    for (let i = 0; i < 16; i++) {
+      newSteps.push(IDX_ROLE[Number(tmp % 5n)] || 'rest');
+      tmp = tmp / 5n;
+    }
+
+    // Decode secondary steps
+    let tmp2 = secondary;
+    const newSeq2 = [];
+    for (let i = 0; i < 16; i++) {
+      newSeq2.push(Number(tmp2 % 2n));
+      tmp2 = tmp2 / 2n;
+    }
+
+    // Decode meta
+    const rootIdx  = Number(meta % 5n);
+    const scaleIdx = Number(meta / 5n);
+
+    // Apply
+    seqSteps  = newSteps;
+    seq2Steps = newSeq2;
+    scaleName  = SCALE_KEYS[scaleIdx] || 'DORIAN';
+    scaleInts  = SCALES[scaleName];
+    rootHz     = ROOTS[ROOT_KEYS[rootIdx]] || ROOTS.D;
+
+    regenNotes();
+    buildSeqUI();
+    buildSeq2UI();
+    return true;
+  } catch(e) { return false; }
+}
+
+function updateSeedDisplay() {
+  g('seedDisplay').value = encodeSeed();
+}
+
+function initSeed() {
+  updateSeedDisplay();
+
+  // Tap seed display → select all for easy copy
+  g('seedDisplay').addEventListener('focus', () => g('seedDisplay').select());
+
+  // LOAD button
+  g('seedLoad').addEventListener('click', () => {
+    const ok = decodeSeed(g('seedDisplay').value);
+    if (ok) {
+      g('seedDisplay').blur();
+      g('seedLoad').textContent = 'OK!';
+      setTimeout(() => g('seedLoad').textContent = 'LOAD', 800);
+    } else {
+      g('seedLoad').textContent = 'ERR';
+      setTimeout(() => g('seedLoad').textContent = 'LOAD', 800);
+    }
+  });
+
+  // Enter key on input
+  g('seedDisplay').addEventListener('keydown', e => {
+    if (e.key === 'Enter') g('seedLoad').click();
+  });
+}
+g('iBtn').addEventListener('click', () => {
+  initAudio();
+  g('init').style.display='none';
+  g('main').style.display='flex';
+  resScope();
+  window.addEventListener('resize', ()=>{ resScope(); ['kick','snare','bass','melody'].forEach(setXYCursor); });
+
+  buildSeqUI();
+  buildSeq2UI();
+  regenNotes();
+  initXY();
+  startLoopSystem();
+  drawScope();
+  startPlay();
+
+  // MORPH + HARM — loop-recording sliders
+  ['morph','harm'].forEach(name => {
+    const slId = name === 'morph' ? 'slMorph' : 'slHarm';
+    const sl = g(slId);
+    const lp = slLoop[name];
+
+    const recordSliderFrame = () => {
+      lp.buf[lp.head] = parseFloat(sl.value);
+      lp.head = (lp.head + 1) % lp.size;
+      if (lp.head === 0) lp.filled = true;
+      lp.playHead = lp.head;
+      applySlider(name, parseFloat(sl.value));
+    };
+
+    const onSlStart = () => {
+      lp.touching = true;
+      lp.playHead = lp.head;
+      clearInterval(lp.recTimer);
+      lp.recTimer = setInterval(() => { if (lp.touching) recordSliderFrame(); }, 1000 / REC_FPS);
+    };
+    const onSlEnd = () => {
+      lp.touching = false;
+      lp.filled   = true;
+      clearInterval(lp.recTimer);
+    };
+
+    sl.addEventListener('input',      recordSliderFrame);
+    sl.addEventListener('mousedown',  onSlStart);
+    sl.addEventListener('mouseup',    onSlEnd);
+    sl.addEventListener('touchstart', e=>{ e.stopPropagation(); onSlStart(); }, {passive:true});
+    sl.addEventListener('touchend',   onSlEnd);
+    sl.addEventListener('touchcancel',onSlEnd);
+  });
+
+  // BPM arrow buttons
+  function setBPM(val) {
+    BPM = Math.max(60, Math.min(180, val));
+    STEP_DUR = 60 / (BPM * 4);
+    g('bpmVal').textContent = BPM;
+  }
+  g('bpmUp').addEventListener('click', () => setBPM(BPM + 1));
+  g('bpmDn').addEventListener('click', () => setBPM(BPM - 1));
+  // Hold to repeat — works on both touch and mouse
+  let bpmHold;
+  ['bpmUp','bpmDn'].forEach(id => {
+    const btn = g(id), dir = id === 'bpmUp' ? 1 : -1;
+    const start = (e) => { e.preventDefault(); setBPM(BPM + dir); bpmHold = setInterval(() => setBPM(BPM + dir), 100); };
+    const stop  = ()  => clearInterval(bpmHold);
+    btn.addEventListener('touchstart', start, {passive:false});
+    btn.addEventListener('touchend',   stop);
+    btn.addEventListener('touchcancel',stop);
+    btn.addEventListener('mousedown',  start);
+    btn.addEventListener('mouseup',    stop);
+    btn.addEventListener('mouseleave', stop);
+  });
+
+  initSeed();
+
+  // Mutate — re-roll notes, keep patterns
+  g('mutBtn').addEventListener('click', ()=>{
+    g('mutBtn').classList.add('flash');
+    setTimeout(()=>g('mutBtn').classList.remove('flash'),280);
+    mutateNotes();
+    updateSeedDisplay();
+  });
+
+  // Randomize primary pattern
+  g('rndBtn').addEventListener('click', ()=>{
+    const roles = ['rest','kick','snare','bass','melody'];
+    // Weighted: rest most common, kick/snare moderate, bass/melody less
+    const weights = [0.35, 0.2, 0.15, 0.18, 0.12];
+    seqSteps = Array.from({length:STEPS}, ()=>{
+      const r = Math.random(), cum = weights.reduce((a,w,i)=>{ a.push((a[a.length-1]||0)+w); return a; },[]);
+      return roles[cum.findIndex(c=>r<c)] || 'rest';
+    });
+    seqSteps[0] = 'kick'; // anchor beat 1
+    regenNotes(); buildSeqUI(); updateSeedDisplay();
+  });
+
+  // Randomize secondary pattern
+  g('rnd2Btn').addEventListener('click', ()=>{
+    seq2Steps = Array.from({length:STEPS}, ()=> Math.random() < 0.35 ? 1 : 0);
+    seq2Notes = seq2Steps.map((on,i)=>{
+      if (!on) return null;
+      const pf = (seqNotes[i]&&seqNotes[i].role!=='rest') ? seqNotes[i].freq : rootHz*2;
+      return { freq:pf, vel:.55+Math.random()*.3 };
+    });
+    buildSeq2UI(); updateSeedDisplay();
+  });
+});
+</script>
+</body>
+</html>
